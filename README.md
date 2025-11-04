@@ -14,12 +14,19 @@ Este proyecto está diseñado para **entender y rediseñar la experiencia ciudad
 - **Propuestas de Mejora**: Genera recomendaciones específicas para el canal de WhatsApp
 - **Insights Automáticos**: Extrae hallazgos clave de conversaciones y experiencias
 - **Sistema de Análisis Estructurado**: Panel visual con categorías, insights, mejoras y recomendaciones
+- **Historial de Conversaciones**: Persistencia completa con SQLite, búsqueda y filtros
+- **Plantillas Inteligentes**: Sistema de plantillas con sugerencias automáticas según contexto
+- **Google Maps Integrado**: Visualización de puntos de recolección y geolocalización
+- **Dashboard de Métricas**: Gráficos y estadísticas de conversaciones y tendencias
 
 ### Tecnologías
-- **Backend robusto**: FastAPI con integración completa de Google AI SDK
+- **Backend robusto**: FastAPI con integración completa de Google AI SDK (Gemini)
+- **Base de datos**: SQLite con SQLAlchemy ORM
 - **Frontend moderno**: React + Vite con Tailwind CSS y animaciones con Framer Motion
-- **Interfaz especializada**: Diseño enfocado en análisis de experiencia ciudadana
-- **API RESTful**: Endpoints bien estructurados para chat y análisis
+- **Visualización**: Recharts para gráficos y estadísticas
+- **Mapas**: Google Maps API para puntos de recolección
+- **Interfaz especializada**: Diseño glassmorphism con animaciones fluidas
+- **API RESTful**: Endpoints bien estructurados para chat, análisis, templates y métricas
 
 ## 📋 Requisitos Previos
 
@@ -27,6 +34,7 @@ Este proyecto está diseñado para **entender y rediseñar la experiencia ciudad
 - Node.js 18 o superior
 - npm o yarn
 - Una API Key de Google AI (Gemini)
+- (Opcional) Google Maps API Key para funcionalidad de mapas
 
 ## 🔧 Instalación
 
@@ -65,12 +73,15 @@ cp env.example .env
 Edita el archivo `.env` y agrega tu API Key de Google AI:
 ```
 GOOGLE_AI_API_KEY=tu_api_key_aqui
+DATABASE_URL=sqlite:///./bogotalimpia.db
 ```
 
 Para obtener una API Key:
 1. Ve a [Google AI Studio](https://makersuite.google.com/app/apikey)
 2. Crea una nueva API Key
 3. Copia la clave en tu archivo `.env`
+
+**Nota**: La base de datos SQLite se creará automáticamente al iniciar el backend.
 
 ### Frontend
 
@@ -83,6 +94,15 @@ cd frontend
 ```bash
 npm install
 ```
+
+3. (Opcional) Configura Google Maps API Key:
+Crea un archivo `.env` en el directorio `frontend`:
+```
+VITE_API_URL=http://localhost:8000
+VITE_GOOGLE_MAPS_API_KEY=tu_google_maps_api_key_aqui
+```
+
+**Nota**: Si no configuras Google Maps, el mapa mostrará un mensaje informativo pero el resto de funcionalidades funcionarán normalmente.
 
 ## 🏃 Ejecución
 
@@ -187,21 +207,48 @@ Endpoint para streaming de respuestas (Server-Sent Events)
 ### `GET /api/models`
 Obtiene la lista de modelos disponibles de Google AI
 
+### `GET /api/templates`
+Obtiene plantillas disponibles. Parámetros opcionales: `category`, `search`
+
+### `GET /api/templates/suggest`
+Sugiere plantillas basadas en un mensaje. Parámetros: `message`, `category` (opcional)
+
+### `POST /api/templates/{template_id}/use`
+Marca una plantilla como usada (incrementa contador)
+
+### `GET /api/conversations`
+Lista conversaciones con paginación. Parámetros: `skip`, `limit`, `search`, `category`
+
+### `GET /api/conversations/{conversation_id}`
+Obtiene una conversación específica con todos sus mensajes
+
+### `DELETE /api/conversations/{conversation_id}`
+Elimina una conversación
+
+### `GET /api/metrics`
+Obtiene métricas agregadas del sistema (conversaciones, mensajes, categorías, tendencias)
+
 ## 🎨 Tecnologías Utilizadas
 
 ### Backend
 - **FastAPI**: Framework web moderno y rápido
-- **Google Generative AI**: SDK oficial de Google AI
+- **Google Generative AI**: SDK oficial de Google AI (Gemini)
+- **SQLAlchemy**: ORM para base de datos
+- **SQLite**: Base de datos local
 - **Python-dotenv**: Gestión de variables de entorno
 - **Uvicorn**: Servidor ASGI de alto rendimiento
+- **Pydantic**: Validación de datos
 
 ### Frontend
 - **React 18**: Biblioteca de UI
 - **Vite**: Build tool rápida
 - **Tailwind CSS**: Framework de utilidades CSS
 - **Framer Motion**: Animaciones fluidas
+- **Recharts**: Gráficos y visualización de datos
+- **Google Maps API**: Mapas interactivos
 - **Axios**: Cliente HTTP
 - **Lucide React**: Iconos modernos
+- **date-fns**: Manipulación de fechas
 
 ## 📁 Estructura del Proyecto
 
@@ -209,20 +256,36 @@ Obtiene la lista de modelos disponibles de Google AI
 ProjectBogotá/
 ├── backend/
 │   ├── main.py              # Aplicación FastAPI principal
+│   ├── database.py          # Configuración de base de datos
+│   ├── models.py            # Modelos de SQLAlchemy
+│   ├── schemas.py           # Esquemas Pydantic
+│   ├── crud.py              # Operaciones CRUD
 │   ├── requirements.txt     # Dependencias Python
-│   ├── .env.example         # Ejemplo de variables de entorno
-│   └── .gitignore
+│   ├── env.example          # Ejemplo de variables de entorno
+│   ├── .gitignore
+│   └── bogotalimpia.db     # Base de datos SQLite (no se sube a Git)
 ├── frontend/
 │   ├── src/
 │   │   ├── App.jsx          # Componente principal
 │   │   ├── main.jsx         # Punto de entrada
-│   │   └── index.css        # Estilos globales
+│   │   ├── index.css        # Estilos globales
+│   │   ├── components/      # Componentes React
+│   │   │   ├── ConversationHistory.jsx
+│   │   │   ├── ConversationItem.jsx
+│   │   │   ├── DashboardMetrics.jsx
+│   │   │   ├── Filters.jsx
+│   │   │   ├── MapView.jsx
+│   │   │   ├── QuickTemplates.jsx
+│   │   │   └── SearchBar.jsx
+│   │   └── hooks/           # Custom hooks
+│   │       └── useConversations.js
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
 │   ├── tailwind.config.js
 │   └── postcss.config.js
-└── README.md
+├── README.md
+└── .gitignore
 ```
 
 ## 🔒 Seguridad
@@ -249,16 +312,29 @@ ProjectBogotá/
 - Identifica funcionalidades críticas para implementar
 - Documenta hallazgos de investigación de usuarios
 
+## ✨ Funcionalidades Implementadas
+
+- [x] ✅ Persistencia de datos con SQLite
+- [x] ✅ Historial completo de conversaciones
+- [x] ✅ Sistema de plantillas inteligentes
+- [x] ✅ Sugerencias automáticas de plantillas
+- [x] ✅ Integración con Google Maps
+- [x] ✅ Dashboard de métricas y estadísticas
+- [x] ✅ Búsqueda y filtros de conversaciones
+- [x] ✅ Análisis estructurado de experiencias
+- [x] ✅ Mejoras gráficas con glassmorphism
+- [x] ✅ Animaciones fluidas y modernas
+
 ## 🚧 Mejoras Futuras
 
-- [ ] Integración con datos reales de la Línea 110
+- [ ] Integración con WhatsApp Business API
 - [ ] Análisis de sentimiento de conversaciones
-- [ ] Dashboard de métricas de experiencia
 - [ ] Exportar análisis a reportes PDF
 - [ ] Comparación de experiencias antes/después
-- [ ] Integración con herramientas de investigación de usuarios
-- [ ] Persistencia de análisis en base de datos
-- [ ] API para integrar con otros sistemas
+- [ ] Reconocimiento de imágenes con IA
+- [ ] Sistema de notificaciones proactivas
+- [ ] PWA (Progressive Web App)
+- [ ] Multiidioma
 
 ## 📝 Licencia
 
